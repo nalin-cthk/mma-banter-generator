@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MMA Banter Agent — Cloudbet CS Cockpit</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f9f9f8;
+    --surface: #ffffff;
+    --border: rgba(0,0,0,0.1);
+    --border-soft: rgba(0,0,0,0.07);
+    --text-primary: #1a1a1a;
+    --text-secondary: #6b6b6b;
+    --text-hint: #a0a0a0;
+    --teal: #1D9E75;
+    --teal-light: #E1F5EE;
+    --teal-text: #0F6E56;
+    --coral: #D85A30;
+    --coral-light: #FAECE7;
+    --coral-text: #993C1D;
+    --purple: #534AB7;
+    --purple-light: #EEEDFE;
+    --purple-text: #3C3489;
+    --amber-light: #FAEEDA;
+    --amber-text: #854F0B;
+    --green-light: #EAF3DE;
+    --green-border: #C0DD97;
+    --green-text: #3B6D11;
+    --red-light: #FCEBEB;
+    --red-border: #F7C1C1;
+    --red-text: #A32D2D;
+    --radius: 8px;
+    --radius-lg: 12px;
+  }
+
+  body {
+    font-family: 'DM Sans', 'Helvetica Neue', sans-serif;
+    background: var(--bg);
+    color: var(--text-primary);
+    min-height: 100vh;
+    padding: 2rem 1rem;
+  }
+
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&display=swap');
+
+  .container {
+    max-width: 680px;
+    margin: 0 auto;
+  }
+
+  .masthead {
+    margin-bottom: 2rem;
+    padding-bottom: 1.25rem;
+    border-bottom: 0.5px solid var(--border);
+  }
+
+  .masthead-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 6px;
+  }
+
+  .logo-dot {
+    width: 10px; height: 10px;
+    background: var(--teal);
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .masthead h1 {
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--text-primary);
+  }
+
+  .masthead p {
+    font-size: 13px;
+    color: var(--text-secondary);
+    padding-left: 22px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 0.5px solid var(--border-soft);
+    border-radius: var(--radius-lg);
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+  }
+
+  .card-title {
+    font-size: 11px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-hint);
+    margin-bottom: 1rem;
+  }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+
+  .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 10px; }
+  .field:last-child { margin-bottom: 0; }
+  .field label { font-size: 12px; color: var(--text-secondary); font-weight: 500; }
+
+  .field input, .field select, .field textarea {
+    padding: 9px 11px;
+    font-size: 14px;
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg);
+    color: var(--text-primary);
+    font-family: inherit;
+    transition: border-color 0.15s;
+    outline: none;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus {
+    border-color: var(--teal);
+  }
+  .field textarea { resize: vertical; min-height: 68px; }
+
+  .api-input-wrap { position: relative; }
+  .api-input-wrap input { padding-right: 80px; font-family: 'DM Mono', monospace, sans-serif; font-size: 13px; }
+  .toggle-key {
+    position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+    font-size: 11px; color: var(--text-hint); cursor: pointer; user-select: none;
+    padding: 3px 6px; border-radius: 4px; background: var(--border-soft);
+  }
+  .toggle-key:hover { color: var(--text-secondary); }
+
+  .api-note {
+    font-size: 11px; color: var(--text-hint); margin-top: 5px; line-height: 1.5;
+  }
+  .api-note a { color: var(--teal); text-decoration: none; }
+  .api-note a:hover { text-decoration: underline; }
+
+  .mode-row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .mode-btn {
+    padding: 7px 14px; font-size: 13px; border-radius: var(--radius);
+    border: 0.5px solid var(--border);
+    background: var(--surface);
+    color: var(--text-secondary);
+    cursor: pointer; font-family: inherit;
+    transition: all 0.15s;
+    font-weight: 500;
+  }
+  .mode-btn:hover { border-color: rgba(0,0,0,0.2); color: var(--text-primary); }
+  .mode-btn.m-pre  { background: var(--teal); border-color: var(--teal); color: #fff; }
+  .mode-btn.m-live { background: var(--coral); border-color: var(--coral); color: #fff; }
+  .mode-btn.m-post { background: var(--purple); border-color: var(--purple); color: #fff; }
+  .mode-btn.m-banter { background: #1a1a1a; border-color: #1a1a1a; color: #fff; }
+
+  .generate-btn {
+    width: 100%; padding: 11px;
+    font-size: 14px; font-weight: 600;
+    background: var(--text-primary);
+    border: none; border-radius: var(--radius);
+    color: #fff; cursor: pointer; font-family: inherit;
+    letter-spacing: -0.01em;
+    transition: opacity 0.15s, transform 0.1s;
+  }
+  .generate-btn:hover { opacity: 0.88; }
+  .generate-btn:active { transform: scale(0.99); }
+  .generate-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  .output-card {
+    background: var(--surface);
+    border: 0.5px solid var(--border-soft);
+    border-radius: var(--radius-lg);
+    padding: 1.25rem;
+    margin-top: 1rem;
+    display: none;
+    animation: fadeIn 0.2s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+  .output-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .output-label { font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-hint); }
+
+  .copy-btn {
+    font-size: 12px; padding: 5px 12px;
+    border-radius: var(--radius); border: 0.5px solid var(--border);
+    background: var(--bg); color: var(--text-secondary);
+    cursor: pointer; font-family: inherit; font-weight: 500;
+    transition: all 0.15s;
+  }
+  .copy-btn:hover { border-color: rgba(0,0,0,0.2); color: var(--text-primary); }
+  .copy-btn.copied { background: var(--teal); border-color: var(--teal); color: #fff; }
+
+  .post-text {
+    font-size: 15px; line-height: 1.65;
+    color: var(--text-primary);
+    white-space: pre-wrap;
+    padding: 12px 14px;
+    background: var(--bg);
+    border-radius: var(--radius);
+    border: 0.5px solid var(--border-soft);
+    margin-bottom: 12px;
+  }
+
+  .meta-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+
+  .hook-badge {
+    font-size: 11px; font-weight: 500; padding: 4px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .h-teal   { background: var(--teal-light);   color: var(--teal-text); }
+  .h-amber  { background: var(--amber-light);  color: var(--amber-text); }
+  .h-purple { background: var(--purple-light); color: var(--purple-text); }
+  .h-coral  { background: var(--coral-light);  color: var(--coral-text); }
+
+  .hook-reason { font-size: 12px; color: var(--text-secondary); line-height: 1.5; }
+  .timing-tag {
+    font-size: 11px; color: var(--text-hint);
+    margin-top: 4px;
+  }
+
+  .referral-box {
+    background: var(--green-light);
+    border: 0.5px solid var(--green-border);
+    border-radius: var(--radius);
+    padding: 10px 13px;
+    margin-top: 10px;
+  }
+  .referral-box .r-label { font-size: 11px; font-weight: 600; color: var(--green-text); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px; }
+  .referral-box .r-cta { font-size: 13px; color: var(--green-text); line-height: 1.5; }
+
+  .error-box {
+    background: var(--red-light); border: 0.5px solid var(--red-border);
+    border-radius: var(--radius); padding: 10px 13px;
+    font-size: 13px; color: var(--red-text);
+    margin-top: 1rem; display: none;
+  }
+
+  .divider { border: none; border-top: 0.5px solid var(--border-soft); margin: 0.5rem 0 1rem; }
+
+  .banter-field { display: none; margin-top: 10px; }
+
+  @media (max-width: 520px) {
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="masthead">
+    <div class="masthead-row">
+      <div class="logo-dot"></div>
+      <h1>MMA Banter Agent</h1>
+    </div>
+    <p>Cloudbet CS cockpit — generate on-brand community content for UFC events</p>
+  </div>
+
+  <!-- API Key -->
+  <div class="card">
+    <div class="card-title">API configuration</div>
+    <div class="field">
+      <label>Anthropic API key</label>
+      <div class="api-input-wrap">
+        <input type="password" id="apiKey" placeholder="sk-ant-..." autocomplete="off" />
+        <span class="toggle-key" onclick="toggleKey()">Show</span>
+      </div>
+      <span class="api-note">Your key is never stored — it stays in this browser tab only. Get one at <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a></span>
+    </div>
+  </div>
+
+  <!-- Fight context -->
+  <div class="card">
+    <div class="card-title">Fight context</div>
+    <div class="grid-2">
+      <div class="field"><label>Fighter A</label><input id="fighterA" placeholder="e.g. Alex Pereira" /></div>
+      <div class="field"><label>Fighter B</label><input id="fighterB" placeholder="e.g. Jiří Procházka" /></div>
+    </div>
+    <div class="grid-3">
+      <div class="field"><label>Event</label><input id="event" placeholder="e.g. UFC 303" /></div>
+      <div class="field"><label>Weight class</label><input id="weightClass" placeholder="e.g. Light Heavyweight" /></div>
+      <div class="field"><label>Title fight?</label>
+        <select id="titleFight">
+          <option value="yes">Yes — title on the line</option>
+          <option value="no" selected>No — main card</option>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label>Live context (in-event only) — optional</label>
+      <textarea id="liveContext" placeholder="e.g. Pereira knocked down in Round 2, judges have it close..."></textarea>
+    </div>
+  </div>
+
+  <!-- Mode selector -->
+  <div class="card">
+    <div class="card-title">Content mode</div>
+    <div class="mode-row" id="modeRow">
+      <button class="mode-btn m-pre" onclick="setMode('pre', this)">Pre-event take</button>
+      <button class="mode-btn" onclick="setMode('live', this)">In-event reaction</button>
+      <button class="mode-btn" onclick="setMode('post', this)">Post-event debrief</button>
+      <button class="mode-btn" onclick="setMode('banter', this)">Banter reply</button>
+    </div>
+    <div class="banter-field" id="banterField">
+      <hr class="divider">
+      <div class="field">
+        <label>User comment to reply to</label>
+        <textarea id="banterInput" placeholder="e.g. Pereira is washed, he's getting finished in Round 2 max"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <button class="generate-btn" id="genBtn" onclick="generate()">Generate content</button>
+
+  <div class="error-box" id="errorBox"></div>
+
+  <div class="output-card" id="outputCard">
+    <div class="output-header">
+      <span class="output-label" id="outputLabel">Post</span>
+      <button class="copy-btn" id="copyBtn" onclick="copyText()">Copy post</button>
+    </div>
+    <div class="post-text" id="postText"></div>
+    <div class="meta-row" id="metaRow"></div>
+    <div class="hook-reason" id="hookReason"></div>
+    <div class="timing-tag" id="timingTag"></div>
+    <div id="referralBox"></div>
+  </div>
+
+</div>
+
+<script>
+let currentMode = 'pre';
+let lastParsed = null;
+
+function toggleKey() {
+  const inp = document.getElementById('apiKey');
+  const btn = document.querySelector('.toggle-key');
+  if (inp.type === 'password') { inp.type = 'text'; btn.textContent = 'Hide'; }
+  else { inp.type = 'password'; btn.textContent = 'Show'; }
+}
+
+function setMode(mode, el) {
+  currentMode = mode;
+  document.querySelectorAll('.mode-btn').forEach(b => {
+    b.className = 'mode-btn';
+  });
+  const map = { pre: 'm-pre', live: 'm-live', post: 'm-post', banter: 'm-banter' };
+  el.classList.add(map[mode]);
+  document.getElementById('banterField').style.display = mode === 'banter' ? 'block' : 'none';
+}
+
+function buildSystem() {
+  return `You are a community content writer for Cloudbet, a crypto sports betting platform. Your job is to help CS agents seed authentic MMA banter in the community feed.
+
+Your persona: You are an opinionated, knowledgeable MMA insider who has strong takes and loves a good argument. You are NOT a marketing bot. You sound like a real fan who happens to bet on fights.
+
+Rules:
+- Write in first person as the CS agent posting on the community feed
+- Be genuinely opinionated — mild takes get ignored
+- Keep posts under 200 characters for feed posts, or 2-3 sentences max
+- Never use corporate language or promotional clichés
+- Never say "bet now" or "sign up" — the referral CTA is always framed as settling an argument or sharing a take with a friend
+- Write like a real fan would post on Twitter/X
+
+Your output MUST be a JSON object with EXACTLY these fields:
+{
+  "post": "The actual post text, ready to copy-paste",
+  "hook": "Which psychological hook: Loss Aversion / Social Proof / Status Signalling / Shared Accountability / Instant Gratification / Gambler Psychology",
+  "hookReason": "One sentence explaining why this hook applies here",
+  "referralMoment": true or false,
+  "referralCTA": "If referralMoment is true, the exact CTA text to append. If false, empty string.",
+  "timing": "When to post — e.g. '48 hours pre-fight', 'immediately post-KO', 'fight morning'"
+}
+
+Return ONLY valid JSON. No preamble, no markdown code fences.`;
+}
+
+function buildUser() {
+  const a = document.getElementById('fighterA').value.trim() || 'Fighter A';
+  const b = document.getElementById('fighterB').value.trim() || 'Fighter B';
+  const ev = document.getElementById('event').value.trim() || 'upcoming UFC event';
+  const wc = document.getElementById('weightClass').value.trim() || 'main card bout';
+  const title = document.getElementById('titleFight').value === 'yes' ? ' This is a championship fight.' : '';
+  const live = document.getElementById('liveContext').value.trim();
+  const banter = document.getElementById('banterInput').value.trim();
+  const ctx = `Fight: ${a} vs ${b} at ${ev}, ${wc}.${title}`;
+
+  const modes = {
+    pre: `${ctx}\n\nGenerate a pre-event take. Strong, arguable opinion about how this fight plays out. The kind of post that makes someone tag their mate to disagree.`,
+    live: `${ctx}\n\nLive context: ${live || 'Fight underway, no specific update yet — generate a hype reaction post.'}\n\nGenerate an in-event reaction post. Visceral, in-the-moment, like someone watching live.`,
+    post: `${ctx}\n\nGenerate a post-event debrief post. Reference the likely result based on fighter names and context. Include a hook about rematch potential, legacy, or what this means for the division.`,
+    banter: `${ctx}\n\nA user posted: "${banter || 'Generic fan take here'}"\n\nGenerate a sharp, witty reply that engages with their point. Make them want to continue the conversation.`
+  };
+  return modes[currentMode];
+}
+
+async function generate() {
+  const apiKey = document.getElementById('apiKey').value.trim();
+  const errorBox = document.getElementById('errorBox');
+  const outputCard = document.getElementById('outputCard');
+  const btn = document.getElementById('genBtn');
+
+  errorBox.style.display = 'none';
+  outputCard.style.display = 'none';
+
+  if (!apiKey) {
+    errorBox.textContent = 'Please enter your Anthropic API key above.';
+    errorBox.style.display = 'block';
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = 'Generating...';
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: buildSystem(),
+        messages: [{ role: 'user', content: buildUser() }]
+      })
+    });
+
+    const data = await res.json();
+    if (data.error) throw new Error(data.error.message);
+
+    const raw = data.content?.[0]?.text || '';
+    lastParsed = JSON.parse(raw.replace(/```json|```/g, '').trim());
+
+    renderOutput(lastParsed);
+
+  } catch(err) {
+    errorBox.textContent = 'Error: ' + err.message;
+    errorBox.style.display = 'block';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Generate content';
+  }
+}
+
+function renderOutput(p) {
+  const labels = { pre: 'Pre-event post', live: 'In-event reaction', post: 'Post-event debrief', banter: 'Banter reply' };
+  document.getElementById('outputLabel').textContent = labels[currentMode];
+  document.getElementById('postText').textContent = p.post;
+
+  const hookColors = {
+    'Loss Aversion': 'h-coral', 'Social Proof': 'h-teal',
+    'Status Signalling': 'h-purple', 'Shared Accountability': 'h-purple',
+    'Instant Gratification': 'h-amber', 'Gambler Psychology': 'h-amber'
+  };
+  const hc = hookColors[p.hook] || 'h-teal';
+  document.getElementById('metaRow').innerHTML = `<span class="hook-badge ${hc}">${p.hook}</span>`;
+  document.getElementById('hookReason').textContent = p.hookReason;
+  document.getElementById('timingTag').textContent = 'Timing: ' + p.timing;
+
+  const rb = document.getElementById('referralBox');
+  if (p.referralMoment && p.referralCTA) {
+    rb.innerHTML = `<div class="referral-box"><div class="r-label">Referral moment detected</div><div class="r-cta">Append: "${p.referralCTA}"</div></div>`;
+  } else {
+    rb.innerHTML = '';
+  }
+
+  document.getElementById('copyBtn').textContent = 'Copy post';
+  document.getElementById('copyBtn').className = 'copy-btn';
+  document.getElementById('outputCard').style.display = 'block';
+}
+
+function copyText() {
+  if (!lastParsed) return;
+  const full = lastParsed.referralMoment && lastParsed.referralCTA
+    ? lastParsed.post + '\n\n' + lastParsed.referralCTA
+    : lastParsed.post;
+  navigator.clipboard.writeText(full).then(() => {
+    const btn = document.getElementById('copyBtn');
+    btn.textContent = 'Copied';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'Copy post'; btn.classList.remove('copied'); }, 2000);
+  });
+}
+</script>
+</body>
+</html>
